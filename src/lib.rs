@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use futures_util::{Stream, StreamExt as _};
 use reqwest::Client;
 use reqwest_eventsource::{Event, RequestBuilderExt as _};
-use serde_json::Value;
+use serde_json::{from_str, json, Value};
 use types::{
     Content, ContentData, FunctionResponse, FunctionResponsePayload, GenerateContentRequest,
     GenerateContentResponse,
@@ -63,13 +63,16 @@ impl GeminiError {
             Ok(text) => text,
             Err(error) => return Self::Http(error),
         };
-        let message = match serde_json::from_str::<Value>(&text) {
-            Ok(error) => error,
-            Err(_) => serde_json::Value::String(text),
-        };
+        let message = from_str::<Value>(&text).unwrap_or(serde_json::Value::String(text));
 
-        Self::Api(serde_json::json!({
-            "status": status.as_u16(),
+        Self::api(u64::from(status.as_u16()), message, context)
+    }
+
+    /// A failed API call: `status` is the HTTP status, `message` the response
+    /// body, parsed as JSON when it is JSON.
+    fn api(status: u64, message: Value, context: Option<Value>) -> Self {
+        Self::Api(json!({
+            "status": status,
             "message": message,
             "context": context.unwrap_or_default(),
         }))
@@ -212,12 +215,7 @@ impl GeminiClient {
                 match event {
                     Ok(event) => match event {
                         Event::Open => (),
-                        Event::Message(event) => yield
-                            serde_json::from_str::<types::GenerateContentResponse>(&event.data)
-                                .map_err(|error| GeminiError::Json {
-                                    data: event.data,
-                                    error,
-                                }),
+                        Event::Message(event) => yield parse_event(event.data),
                     },
                     Err(e) => match e {
                         reqwest_eventsource::Error::StreamEnded => stream.close(),
@@ -291,4 +289,33 @@ impl GeminiClient {
             }
         }
     }
+}
+
+/// Read one stream event as a response chunk.
+///
+/// Gemini can fail a request after answering it with `200`, by sending a
+/// `google.rpc.Status` (`{"error": {"code": 503, ...}}`) as an event of the
+/// open stream.
+/// That event is returned as [`GeminiError::Api`] with `code` as the status,
+/// the same as a failed HTTP response.
+fn parse_event(data: String) -> Result<types::GenerateContentResponse, GeminiError> {
+    let error = match from_str(&data) {
+        Ok(response) => return Ok(response),
+        Err(error) => error,
+    };
+
+    let Ok(body) = from_str::<Value>(&data) else {
+        return Err(GeminiError::Json { data, error });
+    };
+    let Some(code) = body.pointer("/error/code").and_then(Value::as_u64) else {
+        return Err(GeminiError::Json { data, error });
+    };
+
+    Err(GeminiError::api(
+        code,
+        body,
+        Some(serde_json::json!({
+          "cause": "Error event in stream"
+        })),
+    ))
 }

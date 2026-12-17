@@ -67,31 +67,33 @@ pub struct FunctionCallingConfig {
     /// A set of function names that, when provided, limits the functions the
     /// model will call.
     ///
-    /// This should only be set when the Mode is ANY. Function names should match
-    /// [FunctionDeclaration.name]. With mode set to ANY, model will predict a
-    /// function call from the set of function names provided.
+    /// This should only be set when the Mode is ANY.
+    /// Function names should match [FunctionDeclaration.name].
+    /// With mode set to ANY, model will predict a function call from the set of
+    /// function names provided.
     #[serde(default)]
     pub allowed_function_names: Vec<String>,
 }
 
-/// Defines the execution behavior for function calling by defining the execution
-/// mode.
+/// Defines the execution behavior for function calling by defining the
+/// execution mode.
 #[derive(Debug, Serialize, Deserialize, Clone, Default, PartialEq)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum FunctionCallingMode {
-    /// Unspecified function calling mode. This value should not be used.
+    /// Unspecified function calling mode.
+    /// This value should not be used.
     #[default]
     ModeUnspecified,
     /// Default model behavior, model decides to predict either a function call
     /// or a natural language response.
     Auto,
-    /// Model is constrained to always predicting a function call only. If
-    /// "allowedFunctionNames" are set, the predicted function call will be
+    /// Model is constrained to always predicting a function call only.
+    /// If "allowedFunctionNames" are set, the predicted function call will be
     /// limited to any one of "allowedFunctionNames", else the predicted
     /// function call will be any one of the provided "functionDeclarations".
     Any,
-    /// Model will not predict any function call. Model behavior is same as when
-    /// not passing any function declarations.
+    /// Model will not predict any function call.
+    /// Model behavior is same as when not passing any function declarations.
     None,
     /// Model decides to predict either a function call or a natural language
     /// response, but will validate function calls with constrained decoding.
@@ -241,6 +243,7 @@ pub struct ParameterPropertyBoolean {
 /// finishReason and in safetyRatings.
 ///
 /// The API:
+///
 /// - Returns either all requested candidates or none of them
 /// - Returns no candidates at all only if there was something wrong with the
 ///   prompt (check promptFeedback)
@@ -262,11 +265,12 @@ pub struct GenerateContentResponse {
 #[derive(Debug, Serialize, Deserialize, Clone, Default, PartialEq)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum PromptFeedback {
-    /// Default value. This value is unused.
+    /// Default value.
+    /// This value is unused.
     #[default]
     BlockReasonUnspecified,
-    /// Prompt was blocked due to safety reasons. Inspect safetyRatings to
-    /// understand which safety category blocked it.
+    /// Prompt was blocked due to safety reasons.
+    /// Inspect safetyRatings to understand which safety category blocked it.
     Safety,
     /// Prompt was blocked due to unknown reasons.
     Other,
@@ -304,6 +308,26 @@ pub struct UsageMetadata {
     tool_use_prompt_tokens_details: Vec<ModalityTokenCount>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub traffic_type: Option<TrafficType>,
+    /// The tier that served the request, which can differ from the one
+    /// requested.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub service_tier: Option<ServedTier>,
+}
+
+/// The tier Gemini reports in `usageMetadata.serviceTier`.
+#[derive(Debug, Serialize, Deserialize, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum ServedTier {
+    /// Gemini's default tier, which it documents as standard.
+    Unspecified,
+    Standard,
+    Flex,
+    Priority,
+
+    /// A value this client does not know, so a new tier does not fail the
+    /// response.
+    #[serde(other)]
+    Unknown,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
@@ -313,8 +337,9 @@ pub struct ModalityTokenCount {
     token_count: u32,
 }
 
-/// Request traffic type. Indicates whether the request consumes Pay-As-You-Go or
-/// Provisioned Throughput quota.
+/// Request traffic type.
+/// Indicates whether the request consumes Pay-As-You-Go or Provisioned
+/// Throughput quota.
 #[derive(Debug, Serialize, Deserialize, Clone, Copy, Default, PartialEq)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum TrafficType {
@@ -350,15 +375,16 @@ pub enum Modality {
 #[derive(Debug, Serialize, Deserialize, Clone, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct ThinkingConfig {
-    /// Indicates whether to include thoughts in the response. If true, thoughts
-    /// are returned only when available.
+    /// Indicates whether to include thoughts in the response.
+    /// If true, thoughts are returned only when available.
     pub include_thoughts: bool,
     /// The number of thoughts tokens that the model should generate.
     pub thinking_budget: Option<u32>,
     /// Controls the maximum depth of the model's internal reasoning process
-    /// before it produces a response. If not specified, the default is HIGH.
-    /// Recommended for Gemini 3 or later models. Use with earlier models
-    /// results in an error.
+    /// before it produces a response.
+    /// If not specified, the default is HIGH.
+    /// Recommended for Gemini 3 or later models.
+    /// Use with earlier models results in an error.
     pub thinking_level: Option<ThinkingLevel>,
 }
 
@@ -396,27 +422,29 @@ pub struct Candidate {
     /// ```
     #[serde(default)]
     pub content: Option<Content>,
-    /// The reason why the model stopped generating tokens. If empty, the model
-    /// has not stopped generating tokens.
+    /// The reason why the model stopped generating tokens.
+    /// If empty, the model has not stopped generating tokens.
     pub finish_reason: Option<FinishReason>,
-    /// List of ratings for the safety of a response candidate. There is at most
-    /// one rating per category.
+    /// List of ratings for the safety of a response candidate.
+    /// There is at most one rating per category.
     pub satefy_ratings: Option<Vec<SatisfyRating>>,
     /// Citation information for model-generated candidate.
     ///
     /// This field may be populated with recitation information for any text
-    /// included in the content. These are passages that are "recited" from
-    /// copyrighted material in the foundational LLM's training data.
+    /// included in the content.
+    /// These are passages that are "recited" from copyrighted material in the
+    /// foundational LLM's training data.
     #[serde(default)]
     pub citation_metadata: Option<CitationMetadata>,
     /// Token count for this candidate.
     pub token_count: Option<u32>,
     /// Attribution information for sources that contributed to a grounded
-    /// answer. This field is populated for `GenerateAnswer` calls.
+    /// answer.
+    /// This field is populated for `GenerateAnswer` calls.
     #[serde(default)]
     pub grounding_attributions: Vec<GroundingAttribution>,
-    /// Grounding metadata for the candidate. This field is populated for
-    /// `GenerateContent` calls.
+    /// Grounding metadata for the candidate.
+    /// This field is populated for `GenerateContent` calls.
     pub grounding_metadata: Option<GroundingMetadata>,
     /// Average log probability score of the candidate.
     pub avg_logprobs: Option<f32>,
@@ -502,16 +530,17 @@ pub struct CitationSource {
     /// URI that is attributed as a source for a portion of the text.
     pub uri: Option<String>,
     /// License for the GitHub project that is attributed as a source for
-    /// segment. License info is required for code citations.
+    /// segment.
+    /// License info is required for code citations.
     pub license: Option<String>,
 }
 
 /// Safety rating for a piece of content.
 ///
 /// The safety rating contains the category of harm and the harm probability
-/// level in that category for a piece of content. Content is classified for
-/// safety across a number of harm categories and the probability of the harm
-/// classification is included here.
+/// level in that category for a piece of content.
+/// Content is classified for safety across a number of harm categories and the
+/// probability of the harm classification is included here.
 #[derive(Debug, Serialize, Deserialize, Clone, Default, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct SatisfyRating {
@@ -526,7 +555,8 @@ pub struct SatisfyRating {
 #[derive(Debug, Serialize, Deserialize, Clone, Default, PartialEq)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum HarmProbability {
-    /// Default value. This value is unused.
+    /// Default value.
+    /// This value is unused.
     #[default]
     HarmProbabilityUnspecified,
     /// Content has a negligible chance of being unsafe.
@@ -548,7 +578,8 @@ pub enum HarmProbability {
 #[derive(Debug, Serialize, Deserialize, Clone, Default, PartialEq)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum HarmCategory {
-    /// Default value. This value is unused.
+    /// Default value.
+    /// This value is unused.
     #[default]
     HarmCategoryUnspecified,
     /// PaLM - Negative or harmful comments targeting identity and/or protected
@@ -591,7 +622,8 @@ pub struct GroundingMetadata {
     /// Web search queries for the following-up web search.
     #[serde(default)]
     pub web_search_queries: Vec<String>,
-    /// Optional. Google search entry for the following-up web searches.
+    /// Optional.
+    /// Google search entry for the following-up web searches.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub search_entry_point: Option<SearchEntryPoint>,
     /// Metadata related to retrieval in the grounding flow.
@@ -621,12 +653,14 @@ pub struct Web {
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct GroundingSupport {
-    /// A list of indices (into 'grounding_chunk') specifying the citations associated with the claim.
-    /// For instance [1,3,4] means that grounding_chunk[1], grounding_chunk[3], grounding_chunk[4] are the
-    /// retrieved content attributed to the claim.
+    /// A list of indices (into 'grounding_chunk') specifying the citations
+    /// associated with the claim.
+    /// For instance [1,3,4] means that grounding_chunk[1], grounding_chunk[3],
+    /// grounding_chunk[4] are the retrieved content attributed to the claim.
     #[serde(default)]
     pub grounding_chunk_indices: BTreeSet<u32>,
-    /// Confidence score of the support references. Ranges from 0 to 1. 1 is the most confident.
+    /// Confidence score of the support references.
+    /// Ranges from 0 to 1. 1 is the most confident.
     /// This list must have the same size as the groundingChunkIndices.
     #[serde(default)]
     pub confidence_scores: Vec<f64>,
@@ -638,16 +672,22 @@ pub struct GroundingSupport {
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Segment {
-    /// Output only. The index of a Part object within its parent Content object.
+    /// Output only.
+    /// The index of a Part object within its parent Content object.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub part_index: Option<u32>,
-    /// Output only. Start index in the given Part, measured in bytes. Offset from the start of the Part, inclusive, starting at zero.
+    /// Output only.
+    /// Start index in the given Part, measured in bytes.
+    /// Offset from the start of the Part, inclusive, starting at zero.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub start_index: Option<u32>,
-    /// Output only. End index in the given Part, measured in bytes. Offset from the start of the Part, exclusive, starting at zero.
+    /// Output only.
+    /// End index in the given Part, measured in bytes.
+    /// Offset from the start of the Part, exclusive, starting at zero.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub end_index: Option<u32>,
-    /// Output only. The text corresponding to the segment from the response.
+    /// Output only.
+    /// The text corresponding to the segment from the response.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub text: Option<String>,
 }
@@ -656,10 +696,14 @@ pub struct Segment {
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct SearchEntryPoint {
-    /// Optional. Web content snippet that can be embedded in a web page or an app webview.
+    /// Optional.
+    /// Web content snippet that can be embedded in a web page or an app
+    /// webview.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub rendered_content: Option<String>,
-    /// Optional. Base64 encoded JSON representing array of <search term, search url> tuple.
+    /// Optional.
+    /// Base64 encoded JSON representing array of <search term, search url>
+    /// tuple.
     /// A base64-encoded string.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sdk_blob: Option<String>,
@@ -669,10 +713,15 @@ pub struct SearchEntryPoint {
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct RetrievalMetadata {
-    /// Optional. Score indicating how likely information from google search could help answer the prompt.
-    /// The score is in the range [0, 1], where 0 is the least likely and 1 is the most likely.
-    /// This score is only populated when google search grounding and dynamic retrieval is enabled.
-    /// It will be compared to the threshold to determine whether to trigger google search.
+    /// Optional.
+    /// Score indicating how likely information from google search could help
+    /// answer the prompt.
+    /// The score is in the range [0, 1], where 0 is the least likely and 1 is
+    /// the most likely.
+    /// This score is only populated when google search grounding and dynamic
+    /// retrieval is enabled.
+    /// It will be compared to the threshold to determine whether to trigger
+    /// google search.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub google_search_dynamic_retrieval_score: Option<f64>,
 }
@@ -700,7 +749,8 @@ pub struct UrlMetadata {
 #[derive(Debug, Serialize, Deserialize, Clone, Default, PartialEq)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum UrlRetrievalStatus {
-    /// Default value. This value is unused.
+    /// Default value.
+    /// This value is unused.
     #[default]
     UrlRetrievalStatusUnspecified,
     /// Url retrieval is successful.
@@ -712,7 +762,8 @@ pub enum UrlRetrievalStatus {
 #[derive(Debug, Serialize, Deserialize, Clone, Default, PartialEq)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum FinishReason {
-    /// Default value. This value is unused.
+    /// Default value.
+    /// This value is unused.
     #[default]
     FinishReasonUnspecified,
     /// Natural stop point of the model or provided stop sequence.
